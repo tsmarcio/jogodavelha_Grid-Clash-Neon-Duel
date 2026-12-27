@@ -9,12 +9,22 @@
 [![C#](https://img.shields.io/badge/C%23-.NET%208-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES2020-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![HTML5](https://img.shields.io/badge/HTML5-CSS3-E34F26?style=flat-square&logo=html5&logoColor=white)
-![WebRTC](https://img.shields.io/badge/WebRTC-Multiplayer-24D6CE?style=flat-square)
+![MQTT](https://img.shields.io/badge/MQTT-Multiplayer-24D6CE?style=flat-square)
 ![Arcade](https://img.shields.io/badge/Arcade-16--bit-FF426D?style=flat-square)
 
 <img src="arena.webp" alt="Arena urbana em pixel art com Vex e Knox, lutadores originais" width="100%">
 
 </div>
+
+## Telas reais do jogo
+
+**Arena inicial** — escolha um modo e comece um round.
+
+<img src="01-arena.jpg" alt="Tela inicial da arena Grid Clash" width="100%">
+
+| Partida local | Tela de vitória |
+|---|---|
+| <img src="02-duelo.jpg" alt="Jogadas com rostos dos lutadores" width="100%"> | <img src="03-vitoria.jpg" alt="Vitória com placar atualizado" width="100%"> |
 
 ## Visão geral
 
@@ -35,7 +45,7 @@ O repositório demonstra lógica de programação, validação de regras, algori
 3. O convidado abre o link em outro navegador/dispositivo e o tabuleiro é sincronizado na mesma partida.
 4. O anfitrião joga como Vex (X); o convidado, como Knox (O). O anfitrião controla novos rounds e o placar da sala.
 
-A versão web é estática, hospedada no GitHub Pages. O modo online usa **WebRTC DataChannel** com sinalização via PeerJS Cloud (serviço público de terceiros), sem cadastro ou banco de dados dedicado. O anfitrião precisa permanecer com a página aberta. Redes restritivas, bloqueios de NAT, indisponibilidade do serviço ou ausência de conectividade direta podem impedir a conexão; uma infraestrutura TURN própria seria recomendada para uma implantação de produção.
+A versão web é estática, hospedada no GitHub Pages. O modo online usa **MQTT sobre WebSocket seguro** para sincronização em tempo real, com mensagens de jogo criptografadas por AES-GCM e uma chave aleatória no convite. O anfitrião deve permanecer com a página aberta. A demonstração depende de brokers públicos de teste ([EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) / [Mosquitto](https://test.mosquitto.org/)), que podem estar indisponíveis ou bloqueados por algumas redes; um broker dedicado com autenticação e controle de acesso é recomendado em produção. Não são transmitidos nomes, cadastros ou dados pessoais.
 
 ## Funcionalidades
 
@@ -44,7 +54,7 @@ A versão web é estática, hospedada no GitHub Pages. O modo online usa **WebRT
 | Versão web | Interface em pixel art, adaptável a celular e desktop |
 | Dois jogadores locais | Turnos alternados no mesmo dispositivo |
 | CPU | Fácil, Normal e Imbatível (Minimax) |
-| Duelo online | Salas por convite e sincronização P2P; anfitrião valida as jogadas |
+| Duelo online | Salas por convite e sincronização em tempo real; anfitrião valida as jogadas |
 | Placar | Vitórias, empates e rounds; persistência local fora das salas |
 | Acessibilidade | Teclado, labels nas células, foco visível e redução de movimento |
 | Console C# | Regras encapsuladas, entrada segura, CPU Minimax e opção de revanche |
@@ -57,7 +67,7 @@ Grid-Clash-Neon-Duel/
 ├── styles.css             # Tema visual, efeitos CRT e responsividade
 ├── app.js                 # Estado, eventos, placar e interface
 ├── game-core.js           # Regras puras e CPU Minimax (JavaScript)
-├── online.js              # Transporte WebRTC e salas por convite
+├── online.js              # Transporte MQTT e salas por convite
 ├── arena.webp             # Arte original
 ├── game-core.test.cjs     # Testes automatizados do motor JavaScript
 ├── Jvelha01/              # Aplicação console C# / .NET 8
@@ -104,7 +114,7 @@ O teste JavaScript cobre todas as oito linhas de vitória, empate, jogadas invá
 - C# / .NET 8, programação orientada a objetos e algoritmos.
 - JavaScript moderno, HTML5, CSS3, DOM e LocalStorage.
 - Minimax, validação de estado e separação entre regras e interface.
-- WebRTC / PeerJS, conexão P2P e protocolo de sincronização de jogadas.
+- MQTT / WebSocket, criptografia AES-GCM e protocolo de sincronização de jogadas.
 - Git, GitHub Pages e documentação técnica.
 
 A arte 16-bit foi gerada para este projeto, com lutadores originais. Não são utilizados sprites, personagens ou cenários de franquias existentes.

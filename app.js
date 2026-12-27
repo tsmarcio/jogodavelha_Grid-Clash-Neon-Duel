@@ -76,7 +76,7 @@ function userMove(i){
 }
 function status(message){$('#online-status').textContent=message;}
 function resetLobby(){ $('#invite').hidden=true;$('#create-room').disabled=false;$('#join-room').disabled=false;$('#join-code').disabled=false; }
-function clearInviteURL(){const u=new URL(location.href);if(u.searchParams.has('room')){u.searchParams.delete('room');history.replaceState(null,'',u);}}
+function clearInviteURL(){const u=new URL(location.href);const h=new URLSearchParams(u.hash.slice(1));if(h.has('room')||u.searchParams.has('room')){h.delete('room');u.hash=h.toString();u.searchParams.delete('room');history.replaceState(null,'',u);}}
 function leaveRoom(clear=false){
   if(room)room.close();room=null;role=null;onlineReady=false;waitingAck=false;lastSeq=-1;seq=0;resetLobby();if(clear)clearInviteURL();
 }
@@ -85,7 +85,7 @@ function openRoom(kind,code){
   $('#create-room').disabled=true;$('#join-room').disabled=true;$('#join-code').disabled=true;
   const current=new GridOnline.Room({
     status:msg=>{if(room===current)status(msg);},
-    invite:id=>{if(room!==current)return;const link=new URL(location.href);link.searchParams.set('room',id);$('#invite-link').value=link.href;$('#invite').hidden=false;},
+    invite:id=>{if(room!==current)return;const link=new URL(location.href);link.hash=new URLSearchParams({room:id}).toString();$('#invite-link').value=link.href;$('#invite').hidden=false;},
     connected:()=>{if(room!==current)return;onlineReady=true;render();if(role==='host')sendState();},
     error:msg=>{if(room!==current)return;onlineReady=false;waitingAck=false;resetLobby();status(msg);render();},
     data:data=>{
@@ -114,5 +114,5 @@ $('#join-room').addEventListener('click',()=>{const code=GridOnline.parseRoom($(
 $('#leave-room').addEventListener('click',()=>{leaveRoom(true);scores={X:0,O:0,draw:0};round=1;restart();status('Sala encerrada. Crie outra sala ou entre em um novo convite.');});
 $('#copy-invite').addEventListener('click',async()=>{const input=$('#invite-link');try{await navigator.clipboard.writeText(input.value);status('Link copiado! Envie ao seu adversário.');}catch{input.focus();input.select();status('Selecione e copie o link de convite.');}});
 document.addEventListener('keydown',e=>{if(e.target.matches('select,input,textarea')||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;if(/^[1-9]$/.test(e.key)){e.preventDefault();userMove(Number(e.key)-1);}else if(e.key.toLowerCase()==='r')userRestart(finished);});
-const invite=GridOnline.parseRoom(new URL(location.href).searchParams.get('room')||'');
+const invite=GridOnline.parseRoom(location.href);
 if(invite){mode.value='online';$('#online-lobby').hidden=false;openRoom('guest',invite);}else render();
