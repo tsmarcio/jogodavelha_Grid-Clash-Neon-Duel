@@ -5,7 +5,7 @@ const cells=[...document.querySelectorAll('.cell')];
 const mode=$('#mode'),difficulty=$('#difficulty');
 const names={X:'VEX',O:'KNOX'};
 let board=empty(),turn='X',round=1,finished=false,pending=null,session=0;
-let activeProfile=GridProfiles.current(),profileBusy=false;
+let activeProfile=GridProfiles.current();
 function readGuestScore(){try{const saved=JSON.parse(localStorage.getItem('grid-clash-scores')||'null');if(saved&&['X','O','draw'].every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))return saved;}catch{}return {X:0,O:0,draw:0};}
 let localScores=activeProfile?{...activeProfile.score}:readGuestScore(),scores=localScores,room=null,role=null,onlineReady=false,waitingAck=false,seq=0,lastSeq=-1;
 const pad=n=>String(n).padStart(2,'0');
@@ -19,7 +19,7 @@ function score(){
 function profileMessage(message){$('#profile-message').textContent=message;}
 function renderProfile(){
   const logged=Boolean(activeProfile);$('#profile-auth').hidden=logged;$('#profile-dashboard').hidden=!logged;
-  const trigger=$('#profile-toggle');trigger.textContent=logged?'👤 '+activeProfile.name+' · Meu score':'👤 Entrar · Guardar score';trigger.title=logged?'Abrir histórico do perfil':'Entrar ou criar perfil local';
+  const trigger=$('#profile-toggle');trigger.textContent=logged?'👤 '+activeProfile.name+' · Meu score':'👤 Entrar';trigger.title=logged?'Abrir histórico do perfil':'Iniciar sessão temporária';
   if(logged){$('#profile-name').textContent=activeProfile.name;for(const key of ['played','wins','losses','draws'])$('#profile-'+key).textContent=pad(activeProfile.history[key]);}
 }
 function recordOutcome(outcome){
@@ -29,33 +29,25 @@ function recordOutcome(outcome){
   const kind=outcome.winner==='draw'?'draw':outcome.winner===mark?'win':'loss';
   try{activeProfile=GridProfiles.addResult(activeProfile.name,kind);profileMessage('Resultado salvo no seu histórico.');}catch{profileMessage('Não foi possível salvar o resultado neste navegador.');}
 }
-function profileCanChange(){
-  if(online()&&board.some(Boolean)&&!finished){profileMessage('Aguarde o fim do round online para trocar de perfil.');return false;}
-  return true;
-}
 function applyProfile(profile){
   activeProfile=profile;localScores=profile?{...profile.score}:readGuestScore();
   if(!online()){scores=localScores;round=1;restart();}
   else renderProfile();
 }
-async function profileAuth(register){
-  if(profileBusy||!profileCanChange())return;
-  const user=$('#profile-user'),password=$('#profile-password');
+function profileAuth(){
   if(!$('#profile-form').reportValidity())return;
-  profileBusy=true;$('#profile-login').disabled=true;$('#profile-register').disabled=true;profileMessage('Verificando perfil…');
+  const user=$('#profile-user'),password=$('#profile-password');
   try{
-    const profile=await (register?GridProfiles.register:GridProfiles.login)(user.value,password.value,false);
-    if(!profileCanChange())return;
-    GridProfiles.setCurrent(profile.name);applyProfile(profile);password.value='';profileMessage(register?'Perfil criado! Seus próximos resultados serão salvos.':'Login realizado. Seu placar foi restaurado.');
-  }catch(e){profileMessage(e.message||'Não foi possível acessar o perfil.');}
-  finally{profileBusy=false;$('#profile-login').disabled=false;$('#profile-register').disabled=false;password.value='';}
+    const profile=GridProfiles.login(user.value,password.value);applyProfile(profile);
+    profileMessage('Pronto, '+profile.name+'! Escolha a CPU ou copie o link do duelo para convidar um amigo.');
+  }catch(e){profileMessage(e.message||'Não foi possível iniciar a sessão.');}
+  finally{password.value='';}
 }
 function toggleProfile(open){$('#profile-panel').hidden=!open;$('#profile-toggle').setAttribute('aria-expanded',String(open));if(open)renderProfile();}
 $('#profile-toggle').addEventListener('click',()=>toggleProfile($('#profile-panel').hidden));
 $('#profile-close').addEventListener('click',()=>toggleProfile(false));
-$('#profile-form').addEventListener('submit',e=>{e.preventDefault();profileAuth(false);});
-$('#profile-register').addEventListener('click',()=>profileAuth(true));
-$('#profile-logout').addEventListener('click',()=>{if(!profileCanChange())return;try{GridProfiles.logout();applyProfile(null);profileMessage('Você saiu do perfil. Seu histórico continua salvo neste navegador.');}catch{profileMessage('Não foi possível sair do perfil.');}});
+$('#profile-form').addEventListener('submit',e=>{e.preventDefault();profileAuth();});
+$('#profile-logout').addEventListener('click',()=>{try{GridProfiles.logout();applyProfile(null);profileMessage('Você saiu da sessão. Entre novamente com qualquer nome e senha.');}catch{profileMessage('Não foi possível sair do perfil.');}});
 
 function presentOutcome(outcome){
   if(!outcome){$('#victory').hidden=true;return;}
@@ -118,19 +110,40 @@ function userMove(i){
   move(i);
 }
 function status(message){$('#online-status').textContent=message;}
-function resetLobby(){ $('#invite').hidden=true;$('#create-room').disabled=false;$('#join-room').disabled=false;$('#join-code').disabled=false; }
+let pendingInviteCopy=false;
+function updateInviteButton(){
+  const button=$('#quick-invite'),creating=role==='host'&&room&&!room.closed&&!$('#invite-link').value;
+  button.disabled=Boolean(creating||(role==='guest'&&room&&!room.closed));
+  button.textContent=creating?'⏳ Criando sala…':'🔗 Copiar link do duelo';
+  button.title=role==='guest'&&room&&!room.closed?'Você entrou como convidado. Saia da sala para criar outra.':'Criar uma sala ou copiar o convite existente';
+}
+async function copyDuelInvite(){
+  const input=$('#invite-link');if(!input.value)return;
+  let copied=false;
+  try{await navigator.clipboard.writeText(input.value);copied=true;}catch{
+    input.focus();input.select();try{copied=document.execCommand('copy');}catch{}
+  }
+  status(copied?(onlineReady?'Link copiado!':'Link copiado! Envie pelo WhatsApp, e-mail ou onde quiser e aguarde o adversário.'):'Link pronto. Selecione e copie o endereço ou clique em Copiar link novamente.');
+}
+function quickInvite(){
+  if(role==='host'&&room&&!room.closed&&$('#invite-link').value){copyDuelInvite();return;}
+  if(!online()){mode.value='online';setMode();}
+  openRoom('host',null,true);
+}
+
+function resetLobby(){ $('#invite').hidden=true;$('#invite-link').value='';$('#create-room').disabled=false;$('#join-room').disabled=false;$('#join-code').disabled=false;updateInviteButton(); }
 function clearInviteURL(){const u=new URL(location.href);const h=new URLSearchParams(u.hash.slice(1));if(h.has('room')||u.searchParams.has('room')){h.delete('room');u.hash=h.toString();u.searchParams.delete('room');history.replaceState(null,'',u);}}
 function leaveRoom(clear=false){
-  if(room)room.close();room=null;role=null;onlineReady=false;waitingAck=false;lastSeq=-1;seq=0;resetLobby();if(clear)clearInviteURL();
+  if(room)room.close();room=null;role=null;pendingInviteCopy=false;onlineReady=false;waitingAck=false;lastSeq=-1;seq=0;resetLobby();if(clear)clearInviteURL();
 }
-function openRoom(kind,code){
-  leaveRoom(false);role=kind;scores={X:0,O:0,draw:0};round=1;restart();
+function openRoom(kind,code,copyWhenReady=false){
+  leaveRoom(false);role=kind;pendingInviteCopy=copyWhenReady;scores={X:0,O:0,draw:0};round=1;restart();
   $('#create-room').disabled=true;$('#join-room').disabled=true;$('#join-code').disabled=true;
   const current=new GridOnline.Room({
     status:msg=>{if(room===current)status(msg);},
-    invite:id=>{if(room!==current)return;const link=new URL(location.href);link.hash=new URLSearchParams({room:id}).toString();$('#invite-link').value=link.href;$('#invite').hidden=false;},
+    invite:id=>{if(room!==current)return;const link=new URL(location.href);link.hash=new URLSearchParams({room:id}).toString();$('#invite-link').value=link.href;$('#invite').hidden=false;updateInviteButton();if(pendingInviteCopy){pendingInviteCopy=false;copyDuelInvite();}},
     connected:()=>{if(room!==current)return;onlineReady=true;render();if(role==='host')sendState();},
-    error:msg=>{if(room!==current)return;onlineReady=false;waitingAck=false;resetLobby();status(msg);render();},
+    error:msg=>{if(room!==current)return;onlineReady=false;waitingAck=false;pendingInviteCopy=false;resetLobby();status(msg);render();},
     data:data=>{
       if(room!==current||!onlineReady)return;
       if(role==='host'&&data.type==='move'){
@@ -140,12 +153,12 @@ function openRoom(kind,code){
       }
     }
   });
-  room=current;if(kind==='host')current.create();else current.join(code);
+  room=current;updateInviteButton();if(kind==='host')current.create();else current.join(code);
 }
 function setMode(){
   leaveRoom(true);$('#online-lobby').hidden=!online();
   scores=online()?{X:0,O:0,draw:0}:localScores;round=1;
-  if(online())status('Crie uma sala ou entre com o código de um amigo.');
+  if(online())status('Copie o link do duelo, envie a um amigo e aguarde a conexão.');
   restart();
 }
 cells.forEach(cell=>cell.addEventListener('click',()=>userMove(Number(cell.dataset.i))));
@@ -155,7 +168,8 @@ $('#reset-score').addEventListener('click',()=>{if(online()&&(!onlineReady||role
 $('#create-room').addEventListener('click',()=>openRoom('host'));
 $('#join-room').addEventListener('click',()=>{const code=GridOnline.parseRoom($('#join-code').value);if(!code){status('Cole um link de convite válido.');return;}openRoom('guest',code);});
 $('#leave-room').addEventListener('click',()=>{leaveRoom(true);scores={X:0,O:0,draw:0};round=1;restart();status('Sala encerrada. Crie outra sala ou entre em um novo convite.');});
-$('#copy-invite').addEventListener('click',async()=>{const input=$('#invite-link');try{await navigator.clipboard.writeText(input.value);status('Link copiado! Envie ao seu adversário.');}catch{input.focus();input.select();status('Selecione e copie o link de convite.');}});
+$('#copy-invite').addEventListener('click',copyDuelInvite);
+$('#quick-invite').addEventListener('click',quickInvite);
 document.addEventListener('keydown',e=>{if(e.target.matches('select,input,textarea')||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;if(/^[1-9]$/.test(e.key)){e.preventDefault();userMove(Number(e.key)-1);}else if(e.key.toLowerCase()==='r')userRestart(finished);});
 const invite=GridOnline.parseRoom(location.href);
 if(invite){mode.value='online';$('#online-lobby').hidden=false;openRoom('guest',invite);}else render();
