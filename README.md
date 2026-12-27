@@ -26,6 +26,10 @@
 |---|---|
 | <img src="02-duelo.jpg" alt="Jogadas com rostos dos lutadores" width="100%"> | <img src="03-vitoria.jpg" alt="Vitória com placar atualizado" width="100%"> |
 
+**Duelo online validado** — tela do convidado após partida sincronizada em dois navegadores.
+
+<img src="04-duelo-online.jpg" alt="Convidado online com vitória e placar sincronizados" width="100%">
+
 ## Visão geral
 
 O meu primeiro projeto de desenvolvimento de software, originalmente um jogo da velha em C# no terminal, evoluiu para uma experiência visual de arcade. **Vex (X)** e **Knox (O)** disputam rounds em uma arena urbana retrô com personagens e cenário originais.
@@ -108,7 +112,7 @@ node --test game-core.test.cjs online.test.cjs
 dotnet run --project Jvelha01 -- --self-test
 ```
 
-O teste JavaScript cobre todas as oito linhas de vitória, empate, jogadas inválidas, decisões da CPU normal e verifica que a CPU Minimax não perde contra nenhuma sequência possível de X. O console também inclui três cenários de autoteste.
+O teste JavaScript cobre todas as oito linhas de vitória, empate, jogadas inválidas, decisões da CPU normal e verifica que a CPU Minimax não perde contra nenhuma sequência possível de X. O teste de protocolo usa um broker simulado para validar convite, criptografia, troca de mensagens e desconexão. O duelo online foi adicionalmente validado na página publicada em duas abas: movimentos, vitória, placar, próximo round e encerramento da sala. O console também inclui três cenários de autoteste.
 
 ## Tecnologias e competências
 
