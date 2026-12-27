@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111321"><meta name="description" content="Grid Clash: Neon Duel, jogo da velha arcade com duelo local e contra a CPU.">
+<title>Grid Clash: Neon Duel • Arcade</title>
+<link rel="stylesheet" href="styles.css">
+<script src="game-core.js" defer></script><script src="online.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<div class="arena-bg" aria-hidden="true"></div>
+<div class="shell">
+<header class="topbar">
+<a class="brand" href="./" aria-label="Grid Clash, início"><span class="brand-icon">✕◯</span><span>GRID <b>CLASH</b><small>NEON DUEL</small></span></a>
+<div class="arcade-label"><span></span> ARCADE 16-BIT</div>
+<a class="source" href="https://github.com/tsmarcio/Grid-Clash-Neon-Duel" target="_blank" rel="noopener">Código-fonte ↗</a>
+</header>
+<main>
+<div class="intro">
+<div><p class="eyebrow"><span></span> THE GRID IS YOUR ARENA</p><h1>O DUELO <em>COMEÇOU.</em></h1><p class="lead">Três em linha. Um vencedor. Domine a arena do jogo da velha.</p></div>
+<div class="round"><span>ROUND</span><strong id="round">01</strong><span>BEST MOVE WINS</span></div>
+</div>
+<section id="online-lobby" class="lobby" hidden aria-label="Sala online">
+<div class="lobby-header"><div><span class="lobby-kicker">MULTIPLAYER P2P</span><h2>Duelo online</h2><p id="online-status" role="status" aria-live="polite">Crie uma sala ou entre com o código de um amigo.</p></div><button class="btn outline" id="leave-room">Sair da sala</button></div>
+<div class="lobby-actions"><button class="btn primary" id="create-room">Criar sala</button><input id="join-code" aria-label="Código ou link da sala" placeholder="Cole o código ou link da sala" maxlength="250"><button class="btn" id="join-room">Entrar</button></div>
+<div class="invite" id="invite" hidden><label for="invite-link">LINK DE CONVITE</label><input id="invite-link" readonly><button class="btn primary" id="copy-invite">Copiar link</button></div>
+</section>
+<section class="game-layout" aria-label="Arena">
+<aside class="fighter fighter-x active" id="fighter-x">
+<div class="fighter-meta"><span>P1</span><span class="mark">X</span></div>
+<div class="portrait portrait-x" aria-hidden="true"><div class="portrait-shade"></div><span>01</span></div>
+<div class="fighter-name"><small>THE NEON BLADE</small><h2>VEX</h2><span class="tag">JOGADOR 1</span></div>
+<div class="health"><div></div></div><div class="scoreline"><span>VITÓRIAS</span><strong id="score-x">00</strong></div>
+</aside>
+<section class="board-panel" aria-label="Tabuleiro">
+<div class="match-header"><div><span class="live-dot"></span><span id="turn-label">VEZ DE VEX</span></div><span id="mode-label">VS CPU</span></div>
+<div id="board" class="board" role="group" aria-label="Tabuleiro de jogo da velha">
+<button class="cell" data-i="0" aria-label="Casa 1"><span>01</span></button><button class="cell" data-i="1" aria-label="Casa 2"><span>02</span></button><button class="cell" data-i="2" aria-label="Casa 3"><span>03</span></button>
+<button class="cell" data-i="3" aria-label="Casa 4"><span>04</span></button><button class="cell" data-i="4" aria-label="Casa 5"><span>05</span></button><button class="cell" data-i="5" aria-label="Casa 6"><span>06</span></button>
+<button class="cell" data-i="6" aria-label="Casa 7"><span>07</span></button><button class="cell" data-i="7" aria-label="Casa 8"><span>08</span></button><button class="cell" data-i="8" aria-label="Casa 9"><span>09</span></button>
+<div class="victory" id="victory" hidden><span id="victory-sub">FIM DO ROUND</span><strong id="victory-title">K.O.</strong><button id="next-round">PRÓXIMO ROUND <span>→</span></button></div>
+</div>
+<p class="status" id="status" role="status" aria-live="polite">Escolha uma casa e faça sua primeira jogada.</p>
+<div class="board-controls"><button id="restart" class="btn">↻ Reiniciar round</button><div class="draw"><span>EMPATES</span><strong id="score-draw">00</strong></div></div>
+</section>
+<aside class="fighter fighter-o" id="fighter-o">
+<div class="fighter-meta"><span id="p2-label">CPU</span><span class="mark">O</span></div>
+<div class="portrait portrait-o" aria-hidden="true"><div class="portrait-shade"></div><span>02</span></div>
+<div class="fighter-name"><small>THE CRIMSON FIST</small><h2>KNOX</h2><span class="tag" id="opponent-label">COMPUTADOR</span></div>
+<div class="health"><div></div></div><div class="scoreline"><span>VITÓRIAS</span><strong id="score-o">00</strong></div>
+</aside>
+</section>
+<section class="settings" aria-label="Configurações">
+<div class="settings-group"><label for="mode">MODO DE JOGO</label><select id="mode"><option value="cpu">Jogador × CPU</option><option value="local">Dois jogadores</option><option value="online">Duelo online · convite</option></select></div>
+<div class="settings-group"><label for="difficulty">NÍVEL DA CPU</label><select id="difficulty"><option value="normal">Normal</option><option value="easy">Fácil</option><option value="hard">Imbatível</option></select></div>
+<button class="btn outline" id="reset-score">Zerar placar</button>
+<div class="keyboard"><span>⌨</span><div><b>TECLAS 1–9</b><small>Escolher casa · R reiniciar</small></div></div>
+</section>
+</main>
+<footer><span>GRID CLASH: NEON DUEL <b>© 2026</b></span><span>Desenvolvido por <a href="https://github.com/tsmarcio">Márcio Teles</a> · Projeto de portfólio</span></footer>
+</div>
+</body></html>
