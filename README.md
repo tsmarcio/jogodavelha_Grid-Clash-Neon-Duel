@@ -70,6 +70,7 @@ Grid-Clash-Neon-Duel/
 ├── online.js              # Transporte MQTT e salas por convite
 ├── arena.webp             # Arte original
 ├── game-core.test.cjs     # Testes automatizados do motor JavaScript
+├── online.test.cjs        # Teste de protocolo com broker simulado
 ├── Jvelha01/              # Aplicação console C# / .NET 8
 │   ├── Game.cs            # Regras isoladas e IA Minimax
 │   ├── Program.cs         # Interface e execução de testes simples
@@ -103,7 +104,7 @@ Abra também a solução `Jvelha01.sln` no Visual Studio. O código foi reorgani
 ### Testes
 
 ```bash
-node --test game-core.test.cjs
+node --test game-core.test.cjs online.test.cjs
 dotnet run --project Jvelha01 -- --self-test
 ```
 
