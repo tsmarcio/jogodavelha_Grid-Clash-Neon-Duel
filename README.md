@@ -2,13 +2,18 @@
 
 Clássico **Jogo da Velha para dois jogadores** no terminal. Foi meu **primeiro projeto de desenvolvimento de software**, feito para consolidar lógica de programação, estruturas de dados e entrada/saída no console.
 
+## 🛠️ Ferramentas
+- .NET 8
+- Aplicação console
+- Visual Studio / dotnet CLI
+
+## 💻 Linguagens usadas
+- C#
+
 ## Funcionalidades
 - Interface em modo texto, dois jogadores no mesmo terminal
 - Verificação automática de vitória, empate e jogadas inválidas
 - Reinício após o término da partida
-
-## Tecnologias
-C# · .NET 8 · aplicação console (solução `Jvelha01.sln`)
 
 ## Como executar
 Pré-requisito: SDK do .NET 8.
