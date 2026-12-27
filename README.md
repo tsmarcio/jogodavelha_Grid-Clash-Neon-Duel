@@ -4,7 +4,7 @@
 
 **Jogo da velha reinventado como um duelo de arcade 16-bit.**
 
-### [🎮 JOGAR AGORA — demonstração online](https://tsmarcio.github.io/Grid-Clash-Neon-Duel/)
+### [🎮 JOGAR AGORA — demonstração online](https://tsmarcio.github.io/jogodavelha_Grid-Clash-Neon-Duel/)
 
 [![C#](https://img.shields.io/badge/C%23-.NET%208-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES2020-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
@@ -38,7 +38,7 @@ O repositório demonstra lógica de programação, validação de regras, algori
 
 ## Experimente
 
-1. Abra a [demonstração online](https://tsmarcio.github.io/Grid-Clash-Neon-Duel/).
+1. Abra a [demonstração online](https://tsmarcio.github.io/jogodavelha_Grid-Clash-Neon-Duel/).
 2. Escolha o modo **Jogador × CPU**, **Dois jogadores** ou **Duelo online · convite**.
 3. Clique nas casas ou use as teclas de 1 a 9 para jogar. Três peças em linha vencem o round.
 
@@ -66,7 +66,7 @@ A versão web é estática, hospedada no GitHub Pages. O modo online usa **MQTT 
 ## Arquitetura
 
 ```text
-Grid-Clash-Neon-Duel/
+jogodavelha_Grid-Clash-Neon-Duel/
 ├── index.html             # Interface web do arcade
 ├── styles.css             # Tema visual, efeitos CRT e responsividade
 ├── app.js                 # Estado, eventos, placar e interface
