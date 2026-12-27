@@ -51,6 +51,15 @@ O repositório demonstra lógica de programação, validação de regras, algori
 
 A versão web é estática, hospedada no GitHub Pages. O modo online usa **MQTT sobre WebSocket seguro** para sincronização em tempo real, com mensagens de jogo criptografadas por AES-GCM e uma chave aleatória no convite. O anfitrião deve permanecer com a página aberta. A demonstração depende de brokers públicos de teste ([EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) / [Mosquitto](https://test.mosquitto.org/)), que podem estar indisponíveis ou bloqueados por algumas redes; um broker dedicado com autenticação e controle de acesso é recomendado em produção. Não são transmitidos nomes, cadastros ou dados pessoais.
 
+### Perfil e score
+
+1. Clique em **Entrar · Guardar score**.
+2. Informe um usuário de 3 a 24 caracteres e uma senha de pelo menos 6 caracteres; clique em **Criar perfil**. Nas próximas visitas, use **Entrar**.
+3. Jogue normalmente. O perfil registra partidas, vitórias, derrotas e empates, inclusive nos duelos online. No modo local, o perfil representa Vex (X).
+4. Abra **Meu score** para consultar o histórico. O placar local é restaurado ao entrar; zerar o placar não apaga o histórico acumulado.
+
+O cadastro é **local ao navegador**, com hash PBKDF2-SHA-256, salt aleatório e armazenamento local. A senha não é transmitida ao broker nem gravada em texto puro. Esta é uma demonstração de perfis, não uma autenticação de servidor: não há sincronização de contas entre dispositivos, o armazenamento pode ser alterado pelo próprio usuário e limpar os dados do navegador apaga os perfis. Não reutilize senhas de outros serviços. É possível jogar sem cadastro.
+
 ## Funcionalidades
 
 | Recurso | Implementação |
@@ -60,6 +69,7 @@ A versão web é estática, hospedada no GitHub Pages. O modo online usa **MQTT 
 | CPU | Fácil, Normal e Imbatível (Minimax) |
 | Duelo online | Salas por convite e sincronização em tempo real; anfitrião valida as jogadas |
 | Placar | Vitórias, empates e rounds; persistência local fora das salas |
+| Perfil e histórico | Cadastro local, login e estatísticas individuais persistidas |
 | Acessibilidade | Teclado, labels nas células, foco visível e redução de movimento |
 | Console C# | Regras encapsuladas, entrada segura, CPU Minimax e opção de revanche |
 
@@ -72,9 +82,11 @@ jogodavelha_Grid-Clash-Neon-Duel/
 ├── app.js                 # Estado, eventos, placar e interface
 ├── game-core.js           # Regras puras e CPU Minimax (JavaScript)
 ├── online.js              # Transporte MQTT e salas por convite
+├── profiles.js            # Perfis, verificação de senha e score local
 ├── arena.webp             # Arte original
 ├── game-core.test.cjs     # Testes automatizados do motor JavaScript
 ├── online.test.cjs        # Teste de protocolo com broker simulado
+├── profiles.test.cjs      # Testes de perfis e persistência
 ├── Jvelha01/              # Aplicação console C# / .NET 8
 │   ├── Game.cs            # Regras isoladas e IA Minimax
 │   ├── Program.cs         # Interface e execução de testes simples
@@ -108,11 +120,11 @@ Abra também a solução `Jvelha01.sln` no Visual Studio. O código foi reorgani
 ### Testes
 
 ```bash
-node --test game-core.test.cjs online.test.cjs
+node --test game-core.test.cjs online.test.cjs profiles.test.cjs
 dotnet run --project Jvelha01 -- --self-test
 ```
 
-O teste JavaScript cobre todas as oito linhas de vitória, empate, jogadas inválidas, decisões da CPU normal e verifica que a CPU Minimax não perde contra nenhuma sequência possível de X. O teste de protocolo usa um broker simulado para validar convite, criptografia, troca de mensagens e desconexão. O duelo online foi adicionalmente validado na página publicada em duas abas: movimentos, vitória, placar, próximo round e encerramento da sala. O console também inclui três cenários de autoteste.
+O teste JavaScript cobre todas as oito linhas de vitória, empate, jogadas inválidas, decisões da CPU normal e verifica que a CPU Minimax não perde contra nenhuma sequência possível de X. O teste de protocolo usa um broker simulado para validar convite, criptografia, troca de mensagens e desconexão. O duelo online foi adicionalmente validado na página publicada em duas abas: movimentos, vitória, placar, próximo round e encerramento da sala. Os testes de perfis verificam cadastro, hash de senha, tentativas inválidas, isolamento entre usuários e persistência do histórico. O console também inclui três cenários de autoteste.
 
 ## Tecnologias e competências
 

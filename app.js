@@ -5,15 +5,58 @@ const cells=[...document.querySelectorAll('.cell')];
 const mode=$('#mode'),difficulty=$('#difficulty');
 const names={X:'VEX',O:'KNOX'};
 let board=empty(),turn='X',round=1,finished=false,pending=null,session=0;
-let localScores={X:0,O:0,draw:0},scores=localScores,room=null,role=null,onlineReady=false,waitingAck=false,seq=0,lastSeq=-1;
-try{const saved=JSON.parse(localStorage.getItem('grid-clash-scores')||'null');if(saved&&['X','O','draw'].every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))localScores=scores=saved;}catch{}
+let activeProfile=GridProfiles.current(),profileBusy=false;
+function readGuestScore(){try{const saved=JSON.parse(localStorage.getItem('grid-clash-scores')||'null');if(saved&&['X','O','draw'].every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))return saved;}catch{}return {X:0,O:0,draw:0};}
+let localScores=activeProfile?{...activeProfile.score}:readGuestScore(),scores=localScores,room=null,role=null,onlineReady=false,waitingAck=false,seq=0,lastSeq=-1;
 const pad=n=>String(n).padStart(2,'0');
 const online=()=>mode.value==='online';
 const myMark=()=>role==='host'?'X':role==='guest'?'O':null;
 function score(){
   for(const [mark,id] of [['X','x'],['O','o'],['draw','draw']])$('#score-'+id).textContent=pad(scores[mark]);
-  if(!online())try{localStorage.setItem('grid-clash-scores',JSON.stringify(scores));}catch{}
+  if(!online())try{if(activeProfile){activeProfile=GridProfiles.saveScore(activeProfile.name,scores);}else localStorage.setItem('grid-clash-scores',JSON.stringify(scores));}catch{profileMessage('Não foi possível salvar o placar neste navegador.');}
+  renderProfile();
 }
+function profileMessage(message){$('#profile-message').textContent=message;}
+function renderProfile(){
+  const logged=Boolean(activeProfile);$('#profile-auth').hidden=logged;$('#profile-dashboard').hidden=!logged;
+  const trigger=$('#profile-toggle');trigger.textContent=logged?'👤 '+activeProfile.name+' · Meu score':'👤 Entrar · Guardar score';trigger.title=logged?'Abrir histórico do perfil':'Entrar ou criar perfil local';
+  if(logged){$('#profile-name').textContent=activeProfile.name;for(const key of ['played','wins','losses','draws'])$('#profile-'+key).textContent=pad(activeProfile.history[key]);}
+}
+function recordOutcome(outcome){
+  if(!activeProfile||!outcome)return;
+  const mark=online()?myMark():'X';
+  if(!mark)return;
+  const kind=outcome.winner==='draw'?'draw':outcome.winner===mark?'win':'loss';
+  try{activeProfile=GridProfiles.addResult(activeProfile.name,kind);profileMessage('Resultado salvo no seu histórico.');}catch{profileMessage('Não foi possível salvar o resultado neste navegador.');}
+}
+function profileCanChange(){
+  if(online()&&board.some(Boolean)&&!finished){profileMessage('Aguarde o fim do round online para trocar de perfil.');return false;}
+  return true;
+}
+function applyProfile(profile){
+  activeProfile=profile;localScores=profile?{...profile.score}:readGuestScore();
+  if(!online()){scores=localScores;round=1;restart();}
+  else renderProfile();
+}
+async function profileAuth(register){
+  if(profileBusy||!profileCanChange())return;
+  const user=$('#profile-user'),password=$('#profile-password');
+  if(!$('#profile-form').reportValidity())return;
+  profileBusy=true;$('#profile-login').disabled=true;$('#profile-register').disabled=true;profileMessage('Verificando perfil…');
+  try{
+    const profile=await (register?GridProfiles.register:GridProfiles.login)(user.value,password.value,false);
+    if(!profileCanChange())return;
+    GridProfiles.setCurrent(profile.name);applyProfile(profile);password.value='';profileMessage(register?'Perfil criado! Seus próximos resultados serão salvos.':'Login realizado. Seu placar foi restaurado.');
+  }catch(e){profileMessage(e.message||'Não foi possível acessar o perfil.');}
+  finally{profileBusy=false;$('#profile-login').disabled=false;$('#profile-register').disabled=false;password.value='';}
+}
+function toggleProfile(open){$('#profile-panel').hidden=!open;$('#profile-toggle').setAttribute('aria-expanded',String(open));if(open)renderProfile();}
+$('#profile-toggle').addEventListener('click',()=>toggleProfile($('#profile-panel').hidden));
+$('#profile-close').addEventListener('click',()=>toggleProfile(false));
+$('#profile-form').addEventListener('submit',e=>{e.preventDefault();profileAuth(false);});
+$('#profile-register').addEventListener('click',()=>profileAuth(true));
+$('#profile-logout').addEventListener('click',()=>{if(!profileCanChange())return;try{GridProfiles.logout();applyProfile(null);profileMessage('Você saiu do perfil. Seu histórico continua salvo neste navegador.');}catch{profileMessage('Não foi possível sair do perfil.');}});
+
 function presentOutcome(outcome){
   if(!outcome){$('#victory').hidden=true;return;}
   $('#victory').hidden=false;
@@ -49,7 +92,7 @@ function render(){
 function move(index){
   if(finished)return false;const next=play(board,index,turn);if(!next)return false;board=next;
   const outcome=result(board);
-  if(outcome){finished=true;scores[outcome.winner]++;render();return true;}
+  if(outcome){finished=true;scores[outcome.winner]++;recordOutcome(outcome);render();return true;}
   turn=turn==='X'?'O':'X';render();
   if(mode.value==='cpu'&&turn==='O'){
     const id=session;pending=setTimeout(()=>{pending=null;if(id!==session||finished||turn!=='O'||mode.value!=='cpu')return;const i=chooseMove(board,difficulty.value);if(i!==null)move(i);},480);
@@ -93,7 +136,7 @@ function openRoom(kind,code){
       if(role==='host'&&data.type==='move'){
         if(!finished&&turn==='O'&&data.seq===seq&&move(data.index))sendState();
       }else if(role==='guest'&&data.type==='state'&&validState(data)){
-        lastSeq=data.seq;board=data.board;turn=data.turn;round=data.round;scores=data.scores;finished=data.finished;waitingAck=false;render();
+        const newlyFinished=data.finished&&(!finished||data.round!==round);lastSeq=data.seq;board=data.board;turn=data.turn;round=data.round;scores=data.scores;finished=data.finished;waitingAck=false;if(newlyFinished)recordOutcome(result(board));render();
       }
     }
   });

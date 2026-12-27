@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111321"><meta name="description" content="Grid Clash: Neon Duel, jogo da velha arcade com duelo local e contra a CPU.">
 <title>Grid Clash: Neon Duel • Arcade</title>
-<link rel="stylesheet" href="styles.css">
-<script src="game-core.js" defer></script><script src="online.js?v=20261227-2" defer></script><script src="app.js?v=20261227-2" defer></script>
+<link rel="stylesheet" href="styles.css?v=20261227-3">
+<script src="game-core.js" defer></script><script src="online.js?v=20261227-2" defer></script><script src="profiles.js?v=20261227-3" defer></script><script src="app.js?v=20261227-3" defer></script>
 </head>
 <body>
 <div class="arena-bg" aria-hidden="true"></div>
@@ -13,13 +13,19 @@
 <header class="topbar">
 <a class="brand" href="./" aria-label="Grid Clash, início"><span class="brand-icon">✕◯</span><span>GRID <b>CLASH</b><small>NEON DUEL</small></span></a>
 <div class="arcade-label"><span></span> ARCADE 16-BIT</div>
-<a class="source" href="https://github.com/tsmarcio/jogodavelha_Grid-Clash-Neon-Duel" target="_blank" rel="noopener">Código-fonte ↗</a>
+<div class="topbar-actions"><button class="profile-trigger" id="profile-toggle" aria-expanded="false" aria-controls="profile-panel">👤 Entrar <span>· Guardar score</span></button><a class="source" href="https://github.com/tsmarcio/jogodavelha_Grid-Clash-Neon-Duel" target="_blank" rel="noopener">Código-fonte ↗</a></div>
 </header>
 <main>
 <div class="intro">
 <div><p class="eyebrow"><span></span> THE GRID IS YOUR ARENA</p><h1>O DUELO <em>COMEÇOU.</em></h1><p class="lead">Três em linha. Um vencedor. Domine a arena do jogo da velha.</p></div>
 <div class="round"><span>ROUND</span><strong id="round">01</strong><span>BEST MOVE WINS</span></div>
 </div>
+<section id="profile-panel" class="profile-panel" hidden aria-labelledby="profile-heading">
+<div class="profile-head"><div><span class="lobby-kicker">PLAYER PROFILE</span><h2 id="profile-heading">Meu perfil</h2><p>Salve seu placar e histórico neste navegador.</p></div><button class="btn" id="profile-close" type="button" aria-label="Fechar perfil">✕</button></div>
+<div id="profile-auth"><form id="profile-form" class="profile-form"><div><label for="profile-user">USUÁRIO</label><input id="profile-user" name="username" autocomplete="username" placeholder="Ex.: jogador01" maxlength="24" required></div><div><label for="profile-password">SENHA</label><input id="profile-password" name="password" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres" minlength="6" maxlength="64" required></div><button class="btn profile-primary" id="profile-login" type="submit">Entrar</button><button class="btn" id="profile-register" type="button">Criar perfil</button></form><p class="profile-note">Perfil local de demonstração. Não use a senha de outros serviços.</p></div>
+<div id="profile-dashboard" hidden><div class="profile-identity"><strong id="profile-name"></strong><span>PERFIL LOCAL</span><button id="profile-logout" class="btn" type="button">Sair da conta</button></div><div class="profile-stat-grid"><div><span>PARTIDAS</span><b id="profile-played">00</b></div><div><span>VITÓRIAS</span><b id="profile-wins">00</b></div><div><span>DERROTAS</span><b id="profile-losses">00</b></div><div><span>EMPATES</span><b id="profile-draws">00</b></div></div><p class="profile-note">Histórico acumulado em todos os modos. No duelo local, seu perfil representa Vex (X). O botão Zerar placar não apaga seu histórico.</p></div>
+<p class="profile-message" id="profile-message" role="status" aria-live="polite"></p>
+</section>
 <section id="online-lobby" class="lobby" hidden aria-label="Sala online">
 <div class="lobby-header"><div><span class="lobby-kicker">MULTIPLAYER ONLINE</span><h2>Duelo online</h2><p id="online-status" role="status" aria-live="polite">Crie uma sala ou entre com o código de um amigo.</p></div><button class="btn outline" id="leave-room">Sair da sala</button></div>
 <div class="lobby-actions"><button class="btn primary" id="create-room">Criar sala</button><input id="join-code" aria-label="Código ou link da sala" placeholder="Cole o código ou link da sala" maxlength="250"><button class="btn" id="join-room">Entrar</button></div>

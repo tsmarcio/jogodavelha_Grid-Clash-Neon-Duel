@@ -1,0 +1,46 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { webcrypto } = require('node:crypto');
+const makeProfiles = require('./profiles.js');
+const memory = () => {
+  const data = new Map();
+  return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, String(value)), removeItem: key => data.delete(key), data };
+};
+test('cadastro local, validação e verificação de senha com hash salgado', async () => {
+  const storage = memory(), session = memory();
+  const profiles = makeProfiles({ storage, session, crypto: webcrypto });
+  const password = 'Teste#1234';
+  assert.equal((await profiles.register('  Player_01 ', password)).name, 'player_01');
+  assert.equal(profiles.current().name, 'player_01');
+  const raw = [...storage.data.values()][0];
+  assert.ok(!raw.includes(password));
+  assert.match(JSON.parse(raw).hash, /^[a-f0-9]{64}$/);
+  assert.match(JSON.parse(raw).salt, /^[a-f0-9]{32}$/);
+  await assert.rejects(profiles.register('player_01', password), /já existe/);
+  await assert.rejects(profiles.register('ab', password), /Usuário/);
+  await assert.rejects(profiles.register('player_02', '123'), /Senha/);
+  profiles.logout();
+  assert.equal(profiles.current(), null);
+  await assert.rejects(profiles.login('player_01', 'errada123'), /incorretos/);
+  assert.equal(profiles.current(), null);
+  await profiles.login('PLAYER_01', password);
+  assert.equal(profiles.current().name, 'player_01');
+});
+test('placar e histórico persistidos, separados entre usuários', async () => {
+  const storage = memory(), session = memory();
+  const first = makeProfiles({ storage, session, crypto: webcrypto });
+  await first.register('player1', 'senha-01');
+  first.addResult('player1', 'win');
+  first.addResult('player1', 'loss');
+  first.addResult('player1', 'draw');
+  first.saveScore('player1', { X: 1, O: 1, draw: 1 });
+  const reopened = makeProfiles({ storage, session, crypto: webcrypto });
+  assert.deepEqual(reopened.current().history, { wins: 1, losses: 1, draws: 1, played: 3 });
+  assert.deepEqual(reopened.current().score, { X: 1, O: 1, draw: 1 });
+  await reopened.register('player2', 'senha-02');
+  assert.deepEqual(reopened.current().history, { wins: 0, losses: 0, draws: 0, played: 0 });
+  await reopened.login('player1', 'senha-01');
+  reopened.saveScore('player1', { X: 0, O: 0, draw: 0 });
+  assert.equal(reopened.current().history.played, 3);
+  assert.deepEqual(reopened.current().score, { X: 0, O: 0, draw: 0 });
+});
